@@ -2,6 +2,35 @@
 
 use Illuminate\Support\Str;
 
+$isProduction = env('APP_ENV') === 'production';
+
+/*
+| Production must never silently fall back to local MySQL/sqlite defaults.
+| Local development keeps 127.0.0.1:3306-style defaults for Laragon/XAMPP.
+| TiDB Cloud (Render): DB_CONNECTION=mysql, DB_PORT=4000, DB_DATABASE=campusconnect,
+| MYSQL_ATTR_SSL_CA=/etc/ssl/certs/ca-certificates.crt with TLS verify enabled.
+*/
+$mysqlHost = env('DB_HOST', $isProduction ? null : '127.0.0.1');
+$mysqlPort = env('DB_PORT', $isProduction ? '4000' : '3306');
+$mysqlDatabase = env('DB_DATABASE', $isProduction ? 'campusconnect' : 'laravel');
+$mysqlUsername = env('DB_USERNAME', $isProduction ? null : 'root');
+$mysqlPassword = env('DB_PASSWORD', $isProduction ? null : '');
+$mysqlSslCa = env(
+    'MYSQL_ATTR_SSL_CA',
+    $isProduction ? '/etc/ssl/certs/ca-certificates.crt' : null
+);
+$mysqlSslVerify = filter_var(
+    env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT', $isProduction ? 'true' : 'false'),
+    FILTER_VALIDATE_BOOLEAN
+);
+
+$mysqlPdoOptions = extension_loaded('pdo_mysql')
+    ? array_filter([
+        PDO::MYSQL_ATTR_SSL_CA => $mysqlSslCa,
+        PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => $mysqlSslVerify,
+    ], static fn ($value) => ! is_null($value))
+    : [];
+
 return [
 
     /*
@@ -16,7 +45,7 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'sqlite'),
+    'default' => env('DB_CONNECTION', $isProduction ? 'mysql' : 'sqlite'),
 
     /*
     |--------------------------------------------------------------------------
@@ -45,11 +74,11 @@ return [
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '3306'),
-            'database' => env('DB_DATABASE', 'laravel'),
-            'username' => env('DB_USERNAME', 'root'),
-            'password' => env('DB_PASSWORD', ''),
+            'host' => $mysqlHost,
+            'port' => $mysqlPort,
+            'database' => $mysqlDatabase,
+            'username' => $mysqlUsername,
+            'password' => $mysqlPassword,
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
@@ -57,19 +86,17 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => $mysqlPdoOptions,
         ],
 
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '3306'),
-            'database' => env('DB_DATABASE', 'laravel'),
-            'username' => env('DB_USERNAME', 'root'),
-            'password' => env('DB_PASSWORD', ''),
+            'host' => env('DB_HOST', $isProduction ? null : '127.0.0.1'),
+            'port' => env('DB_PORT', $isProduction ? '4000' : '3306'),
+            'database' => env('DB_DATABASE', $isProduction ? 'campusconnect' : 'laravel'),
+            'username' => env('DB_USERNAME', $isProduction ? null : 'root'),
+            'password' => env('DB_PASSWORD', $isProduction ? null : ''),
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
@@ -77,9 +104,7 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => $mysqlPdoOptions,
         ],
 
         'pgsql' => [

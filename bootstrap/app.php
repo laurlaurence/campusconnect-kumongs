@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Render / reverse proxies terminate TLS; trust X-Forwarded-* headers.
+        $middleware->trustProxies(at: '*');
+
         $middleware->redirectGuestsTo(function (Request $request) {
             return null;
         });
