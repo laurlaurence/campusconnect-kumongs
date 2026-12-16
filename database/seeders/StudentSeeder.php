@@ -22,7 +22,8 @@ class StudentSeeder extends Seeder
         foreach ($names as $i => $name) {
             $slug = strtolower(str_replace(' ', '.', $name));
 
-            Student::updateOrCreate(
+            // firstOrCreate only: never overwrite existing student rows.
+            Student::firstOrCreate(
                 ['email' => "{$slug}@nemsu.edu.ph"],
                 [
                     'name' => $name,
@@ -32,5 +33,7 @@ class StudentSeeder extends Seeder
                 ]
             );
         }
+
+        $this->command?->info('Students seeded (idempotent). Existing rows left unchanged.');
     }
 }

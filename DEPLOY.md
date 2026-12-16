@@ -78,8 +78,27 @@ Output directory: `build/web` (SPA rewrites configured).
 
 Keep your existing `.env` MySQL settings (`127.0.0.1:3306`, local database name). Do not commit `.env`. Production defaults only apply when `APP_ENV=production`.
 
-## 5. Security checklist
+## 5. One-time TiDB seeding (manual, not on deploy)
 
-- Never commit `.env`, TiDB passwords, or `APP_KEY` into git.
+Render runs **migrations only**. Seed demo data once from your laptop:
+
+1. Copy `.env.tidb.example` → `.env.tidb` and fill TiDB + `SEED_*` passwords (gitignored).
+2. Dry-run (no writes):
+
+```bash
+php artisan campusconnect:seed-tidb --dry-run
+```
+
+3. When authorized, write idempotently (`firstOrCreate` only; no password/role overwrites):
+
+```bash
+php artisan campusconnect:seed-tidb --force
+```
+
+Order: users → announcements → events/RSVPs → schedules → notifications → students.
+
+## 6. Security checklist
+
+- Never commit `.env`, `.env.tidb`, TiDB passwords, `SEED_*`, or `APP_KEY` into git.
 - Do not run `migrate:fresh`, `db:wipe`, or seeders on Render.
-- Demo seeder passwords are for local seeding only and are not executed by `deploy/start.sh`.
+- `deploy/start.sh` never seeds; use `campusconnect:seed-tidb` once when needed.
